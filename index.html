@@ -544,6 +544,74 @@ body::before{opacity:.5;background:
   .nav-in{background:rgba(255,250,240,.94)}
   .badge,.chip,.btn-ghost{background:rgba(255,255,255,.9)}
 }
+
+/* ===== v-smooth: lag fix + no boxes + cursor follow (Sam 2026-12-28) =====
+   Sam said web lagging, remove that boxes, add follow cursor animation.
+   Lag: mesh/blobs become static soft colour (no infinite paint), liquid
+   glass blur kept ONLY on the floating nav pill (pills/buttons keep the
+   glass look with opaque gradients, no backdrop blur), infinite shine /
+   pulse animations off, shadows lightened, ambient bob off on phones.
+   Boxes: project/skill/service/about/contact cards lose their card
+   background, border, radius and shadow — open flowing layout with
+   hairline dividers and thread accents. Content unchanged. */
+:root{--shadow:0 12px 32px rgba(93,58,30,.16)}
+body::before{inset:0;animation:none;will-change:auto;opacity:.38}
+.hero::before,.hero::after,.contact::after{animation:none}
+h1 em,.logo em,.kicker,.marquee-track b,.project::before,.btn-primary,.nav-cta{animation:none}
+.dot{animation:none}
+.badge,.chip,.proj-tag,.mini-chips span,.btn-ghost,.btn-outline,.btn-primary,.btn-white,.nav-cta{
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+.badge,.chip,.btn-ghost{background:linear-gradient(140deg,rgba(255,255,255,.92),rgba(255,250,240,.82))}
+.nav-in{backdrop-filter:blur(12px) saturate(170%);-webkit-backdrop-filter:blur(12px) saturate(170%)}
+body.is-scrolling .browser,body.is-scrolling .scroll-cue i::after{animation-play-state:paused}
+.spark{display:none}
+/* --- boxes removed: open, flowing --- */
+.project,.skill,.service,.about-card,.contact{
+  background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
+.project::after,.skill::after,.service::after,.about-card::after{display:none}
+.skill::before,.service::before,.about-card::before{display:none}
+.projects{gap:8px}
+.project{padding:38px 0 42px;border-bottom:1px solid var(--line)}
+.project:last-child{border-bottom:0}
+.project::before{inset:0 auto auto 0;width:72px;height:3px;border-radius:99px}
+.project:hover,.skill:hover,.service:hover{translate:none;transform:none}
+.proj-body{padding:6px 26px 6px 2px}
+@media(max-width:820px){.proj-body{padding:6px 2px 18px}}
+.proj-visual{background:transparent!important;min-height:0;padding:26px 10px}
+.phone,.browser{box-shadow:0 18px 40px rgba(93,58,30,.18)}
+.skills{gap:30px 26px}
+.skill{padding:20px 2px 4px;border-top:1px solid var(--line)}
+.skill:hover{background:transparent}
+.services{gap:34px}
+.service{padding:22px 2px 4px;border-top:3px solid rgba(138,90,43,.35)}
+.service.featured{background:transparent;border-top-color:var(--ribbon);box-shadow:none}
+.service.featured h3{background:var(--thread);-webkit-background-clip:text;background-clip:text;color:transparent}
+.about-card{padding:4px 2px}
+.contact{padding:30px 10px 14px;text-align:center;color:var(--ink)}
+.contact::before{color:rgba(138,90,43,.10)}
+.contact h2{color:var(--ink)}
+.contact p{color:var(--muted)}
+.contact .btn-white{background:linear-gradient(120deg,#a9743f,#8a5a2b 45%,#6f4525);color:#fff;border-color:rgba(255,255,255,.5)}
+.contact .btn-outline{background:linear-gradient(140deg,rgba(255,255,255,.92),rgba(255,250,240,.82));
+  border-color:rgba(138,90,43,.35);color:var(--ink)}
+.marquee{background:transparent;border-block:0}
+/* --- follow cursor (desktop only; JS adds the elements) --- */
+#cursor-glow{position:fixed;left:0;top:0;width:340px;height:340px;margin:-170px 0 0 -170px;
+  border-radius:50%;pointer-events:none;z-index:65;opacity:0;transition:opacity .45s ease;
+  background:radial-gradient(circle,rgba(201,154,91,.30),rgba(176,122,69,.13) 45%,transparent 68%)}
+#cursor-ring{position:fixed;left:0;top:0;width:36px;height:36px;margin:-18px 0 0 -18px;
+  border-radius:50%;pointer-events:none;z-index:96;opacity:0;transition:opacity .3s ease;
+  border:1.5px solid rgba(138,90,43,.75);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 6px 18px rgba(93,58,30,.18)}
+#cursor-ring::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;
+  margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#8a5a2b}
+body.cursor-on #cursor-glow,body.cursor-on #cursor-ring{opacity:1}
+@media(max-width:700px){
+  .floaty,.browser,.spin-slow{animation:none}
+  .nav-in{backdrop-filter:blur(10px) saturate(165%);-webkit-backdrop-filter:blur(10px) saturate(165%)}
+  body::before{opacity:.3}
+}
+@media (prefers-reduced-motion:reduce){#cursor-glow,#cursor-ring{display:none}}
 </style>
 </head>
 <body>
@@ -967,7 +1035,7 @@ body::before{opacity:.5;background:
   function frame(now){
     var dt = Math.min(50, now - (lastTime || now)); lastTime = now;
     var target = window.scrollY;
-    smooth += (target - smooth) * 0.16;
+    smooth += (target - smooth) * 0.24;
     if (Math.abs(target - smooth) < 0.05) smooth = target;
     var vel = smooth - prevSmooth; prevSmooth = smooth;
     var s = smooth;
@@ -979,7 +1047,6 @@ body::before{opacity:.5;background:
       if (bar) bar.style.transform = "scaleX(" + prog + ")";
       fill.style.transform = "scaleY(" + prog + ")";
       knot.style.transform = "translateY(" + (prog * railH) + "px) rotate(" + (prog * 540) + "deg)";
-      if (stars) stars.style.transform = "translateY(" + (-prog * vh * 0.12) + "px)";
     }
 
     /* hero exit parallax — every layer leaves at its own speed */
@@ -1009,7 +1076,7 @@ body::before{opacity:.5;background:
     ghosts.forEach(function(g){
       var rel = (g.top + g.h / 2 - s - vh / 2) / vh; /* -1..1 near centre */
       if (rel < -1.4 || rel > 1.4) return;
-      var x = clamp(rel, -1, 1) * -90;
+      var x = clamp(rel, -1, 1) * -48;
       if (g.last === null || Math.abs(x - g.last) > 0.5){
         g.last = x;
         g.el.style.transform = "translate3d(" + x.toFixed(1) + "px,0,0)";
@@ -1020,10 +1087,10 @@ body::before{opacity:.5;background:
     visuals.forEach(function(v){
       var rel = (v.top + v.h / 2 - s - vh / 2) / vh;
       if (rel < -1.3 || rel > 1.3) return;
-      var y = clamp(rel, -1, 1) * 20;
+      var y = clamp(rel, -1, 1) * 10;
       if (v.last === null || Math.abs(y - v.last) > 0.4){
         v.last = y;
-        v.el.style.transform = "translate3d(0," + y.toFixed(1) + "px,0) scale(1.08)";
+        v.el.style.transform = "translate3d(0," + y.toFixed(1) + "px,0)";
       }
     });
 
@@ -1080,40 +1147,44 @@ body::before{opacity:.5;background:
 })();
 </script>
 <script>
-/* v-premium pointer layer: spotlight, magnetic buttons, sparkle cursor.
-   Desktop fine-pointer only; rAF-throttled; off while scrolling/hidden. */
+/* v-smooth cursor follow: a soft brown glow trails the mouse with a
+   liquid-glass ring that grows over links/buttons. Desktop fine-pointer
+   only, off for reduced-motion/touch. One rAF loop that sleeps when the
+   follower settles — replaces sparkle/spotlight/magnetic for smoothness. */
 (function(){
+  "use strict";
   if(!window.matchMedia||!matchMedia('(pointer:fine)').matches)return;
-  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-  var spot=document.querySelectorAll('.project,.skill,.service,.about-card');
-  spot.forEach(function(el){
-    el.addEventListener('pointermove',function(e){
-      var r=el.getBoundingClientRect();
-      el.style.setProperty('--mx',((e.clientX-r.left)/r.width*100)+'%');
-      el.style.setProperty('--my',((e.clientY-r.top)/r.height*100)+'%');
-    },{passive:true});
-  });
-  document.querySelectorAll('.btn,.nav-cta').forEach(function(el){
-    el.addEventListener('pointermove',function(e){
-      var r=el.getBoundingClientRect();
-      var dx=(e.clientX-r.left-r.width/2)/r.width, dy=(e.clientY-r.top-r.height/2)/r.height;
-      el.style.translate=(dx*10)+'px '+(dy*7)+'px';
-    },{passive:true});
-    el.addEventListener('pointerleave',function(){el.style.translate='';});
-  });
-  var cols=['#a9743f','#b07a45','#c99a5b','#7c5a2e','#6f4525'],last=0;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var glow=document.createElement('div');glow.id='cursor-glow';glow.setAttribute('aria-hidden','true');
+  var ring=document.createElement('div');ring.id='cursor-ring';ring.setAttribute('aria-hidden','true');
+  document.body.appendChild(glow);document.body.appendChild(ring);
+  var tx=-100,ty=-100,gx=-100,gy=-100,rx=-100,ry=-100,scale=1,tScale=1,running=false,shown=false;
+  function frame(){
+    gx+=(tx-gx)*0.085; gy+=(ty-gy)*0.085;      /* glow trails softly */
+    rx+=(tx-rx)*0.22;  ry+=(ty-ry)*0.22;       /* ring follows closer */
+    scale+=(tScale-scale)*0.18;
+    glow.style.transform='translate3d('+gx.toFixed(1)+'px,'+gy.toFixed(1)+'px,0)';
+    ring.style.transform='translate3d('+rx.toFixed(1)+'px,'+ry.toFixed(1)+'px,0) scale('+scale.toFixed(3)+')';
+    if(Math.abs(tx-gx)>0.4||Math.abs(ty-gy)>0.4||Math.abs(tx-rx)>0.3||Math.abs(tScale-scale)>0.004){
+      requestAnimationFrame(frame);
+    }else{running=false;}
+  }
+  function wake(){if(!running){running=true;requestAnimationFrame(frame);}}
   addEventListener('pointermove',function(e){
-    var now=performance.now();
-    if(now-last<70||document.hidden||document.body.classList.contains('is-scrolling'))return;
-    last=now;
-    var s=document.createElement('i');s.className='spark';
-    var size=4+Math.random()*5;
-    s.style.cssText='left:'+e.clientX+'px;top:'+e.clientY+'px;width:'+size+'px;height:'+size+'px;'+
-      'background:'+cols[(Math.random()*cols.length)|0]+';'+
-      '--dx:'+((Math.random()-.5)*56)+'px;--dy:'+(-18-Math.random()*38)+'px';
-    document.body.appendChild(s);
-    setTimeout(function(){s.remove();},850);
+    tx=e.clientX;ty=e.clientY;
+    if(!shown){shown=true;gx=rx=tx;gy=ry=ty;document.body.classList.add('cursor-on');}
+    wake();
   },{passive:true});
+  addEventListener('pointerover',function(e){
+    tScale=(e.target.closest&&e.target.closest('a,button'))?1.7:1;wake();
+  },{passive:true});
+  addEventListener('pointerdown',function(){tScale=0.82;wake();},{passive:true});
+  addEventListener('pointerup',function(e){
+    tScale=(e.target.closest&&e.target.closest('a,button'))?1.7:1;wake();
+  },{passive:true});
+  document.addEventListener('mouseleave',function(){
+    shown=false;document.body.classList.remove('cursor-on');
+  });
 })();
 </script>
 </body>
