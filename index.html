@@ -582,7 +582,7 @@ body.is-scrolling .browser,body.is-scrolling .scroll-cue i::after{animation-play
 .skills{gap:30px 26px}
 .skill{padding:20px 2px 4px;border-top:1px solid var(--line)}
 .skill:hover{background:transparent}
-.services{gap:34px}
+.services{gap:18px}
 .service{padding:22px 2px 4px;border-top:3px solid rgba(138,90,43,.35)}
 .service.featured{background:transparent;border-top-color:var(--ribbon);box-shadow:none}
 .service.featured h3{background:var(--thread);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -711,7 +711,7 @@ body.scrolled .nav-in{box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1p
   box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(138,90,43,.14),0 12px 28px rgba(93,58,30,.14);
   backdrop-filter:blur(12px) saturate(175%) brightness(1.06);
   -webkit-backdrop-filter:blur(12px) saturate(175%) brightness(1.06)}
-.service.featured,.contact{
+.service,.contact{
   background:
     radial-gradient(520px 300px at 12% 0%,rgba(255,255,255,.72),transparent 60%),
     radial-gradient(460px 320px at 96% 108%,rgba(176,122,69,.34),transparent 65%),
@@ -720,7 +720,7 @@ body.scrolled .nav-in{box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1p
   box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(138,90,43,.16),0 30px 70px rgba(93,58,30,.20);
   backdrop-filter:blur(14px) saturate(165%) brightness(1.05);
   -webkit-backdrop-filter:blur(14px) saturate(165%) brightness(1.05)}
-.service.featured{padding:27px 24px}
+.service{padding:27px 24px}
 .contact{padding:44px 30px 38px}
 .marquee{
   background:linear-gradient(90deg,rgba(255,255,255,.42),rgba(255,250,240,.24),rgba(255,255,255,.42));
@@ -738,10 +738,10 @@ body.scrolled .nav-in{box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1p
 body.is-scrolling .proj-visual,body.is-scrolling .badge,body.is-scrolling .chip,
 body.is-scrolling .proj-tag,body.is-scrolling .mini-chips span,
 body.is-scrolling .btn-ghost,body.is-scrolling .btn-outline,
-body.is-scrolling .service.featured,body.is-scrolling .contact,body.is-scrolling .marquee{
+body.is-scrolling .service,body.is-scrolling .contact,body.is-scrolling .marquee{
   backdrop-filter:none;-webkit-backdrop-filter:none}
 @media(max-width:700px){
-  .proj-visual,.service.featured,.contact{
+  .proj-visual,.service,.contact{
     backdrop-filter:blur(8px) saturate(155%);-webkit-backdrop-filter:blur(8px) saturate(155%)}
   .badge,.chip,.btn-ghost{
     backdrop-filter:blur(8px) saturate(160%);-webkit-backdrop-filter:blur(8px) saturate(160%)}
@@ -749,13 +749,13 @@ body.is-scrolling .service.featured,body.is-scrolling .contact,body.is-scrolling
   .contact{padding:34px 18px 28px}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .proj-visual,.service.featured,.contact{background:rgba(255,250,240,.88)}
+  .proj-visual,.service,.contact{background:rgba(255,250,240,.88)}
   .badge,.chip,.btn-ghost,.marquee{background:rgba(255,255,255,.92)}
 }
 @media (prefers-reduced-transparency:reduce){
   .proj-visual,.badge,.chip,.proj-tag,.mini-chips span,.btn-ghost,.btn-outline,
-  .service.featured,.contact,.marquee{backdrop-filter:none;-webkit-backdrop-filter:none}
-  .proj-visual,.service.featured,.contact{background:rgba(255,250,240,.94)}
+  .service,.contact,.marquee{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .proj-visual,.service,.contact{background:rgba(255,250,240,.94)}
   .badge,.chip,.btn-ghost{background:rgba(255,255,255,.95)}
 }
 </style>
