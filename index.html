@@ -1486,7 +1486,7 @@ body.is-scrolling .badge,body.is-scrolling .chip,body.is-scrolling .marquee{
     var sec=document.getElementById(id);
     if(sec&&links[id]) secs.push({id:id,el:sec,top:0});
   });
-  var currentId="__none",lockId=null,lockUntil=0,spyTick=false;
+  var currentId="__none",lockId=null,lockUntil=0,spyTick=false,lastSpySy=-1;
   function setActive(id){
     if(id===currentId) return;
     currentId=id;
@@ -1503,13 +1503,32 @@ body.is-scrolling .badge,body.is-scrolling .chip,body.is-scrolling .marquee{
   }
   function spy(){
     spyTick=false;
-    if(lockId&&Date.now()<lockUntil){ setActive(lockId); return; }
-    lockId=null;
+    if(lockId){
+      /* keep the tapped option selected until the smooth scroll
+         actually settles near it — no bouncing through sections */
+      var syNow=window.scrollY, moving=Math.abs(syNow-lastSpySy)>2;
+      lastSpySy=syNow;
+      var dest=null;
+      secs.forEach(function(x){ if(x.id===lockId) dest=x.top-104; });
+      var arrived=dest===null||Math.abs(syNow-dest)<24||
+        syNow+window.innerHeight>=document.documentElement.scrollHeight-6;
+      if(Date.now()<lockUntil||(moving&&!arrived)){
+        if(moving&&!arrived) lockUntil=Date.now()+450;
+        setActive(lockId); return;
+      }
+      lockId=null;
+    }
     var vh2=window.innerHeight,sy=window.scrollY;
     var docH=document.documentElement.scrollHeight;
     if(sy+vh2>=docH-6){ setActive("contact"); return; }
-    var probe=sy+Math.min(vh2*0.42,420),active=null;
-    secs.forEach(function(x){ if(x.top<=probe) active=x.id; });
+    var probe=sy+Math.min(vh2*0.42,420),active=null,ai=-1,ci=-1;
+    secs.forEach(function(x,i){ if(x.top<=probe){active=x.id;ai=i;} if(x.id===currentId)ci=i; });
+    /* hysteresis: near a boundary, stay on the current option until
+       the scroll is clearly past it — the pill must not flicker */
+    if(active!==currentId&&ci>=0){
+      if(ai>ci&&probe<secs[ai].top+56) return;
+      if(ai<ci&&probe>secs[ci].top-56) return;
+    }
     setActive(active);
   }
   function spyWake(){
@@ -1718,6 +1737,54 @@ a::selection{background:#a78bfa;color:#ffffff}
   .chip:hover,.badge:hover{box-shadow:0 0 0 2px rgba(201,184,245,.70),0 10px 24px rgba(124,107,179,.22)}
 }
 a:focus-visible,button:focus-visible{outline:3px solid rgba(139,124,200,.90);outline-offset:3px;border-radius:12px}
+</style>
+
+<style>
+/* ===== v-select-stable: selecting bounce fix (Sam 2026-12-28) =====
+   Sam: "while selecting the Selecting animation is bugging like its
+   bouncing repeatedly". Causes fixed, animation kept:
+   1) Overshoot spring easing cubic-bezier(.34,1.56,.64,1) made every
+      press/hover/pill overshoot and bounce back past rest.
+   2) Hover rules came AFTER :active with equal specificity, so hover
+      won while pressing; the lift/scale moved the edge out from under
+      the cursor, hover toggled off/on, and it bounced repeatedly.
+   Fix: one smooth non-overshoot ease, gentle single press squash,
+   hover lift without scale, :active always wins over :hover, nav
+   underline glides via transition instead of replaying an animation.
+   Lavender selecting colours, glass, parallax all unchanged. */
+.btn,.nav-cta,.chip,.badge,.proj-tag,.nav-links a{
+  transition:transform .28s cubic-bezier(.22,1,.36,1),
+    border-radius .28s cubic-bezier(.22,1,.36,1),
+    box-shadow .25s ease,background .25s ease,color .25s ease;
+  transform-origin:50% 50%}
+@media(hover:hover){
+  .btn:hover,.nav-cta:hover{transform:translateY(-2px)}
+  .chip:hover,.badge:hover{transform:translateY(-1px)}
+}
+/* pressing always wins over hovering — one stable squash, no fight */
+.btn:hover:active,.btn:active,.nav-cta:hover:active,.nav-cta:active{
+  transform:scale(.965);border-radius:999px;transition-duration:.12s}
+.chip:hover:active,.chip:active,.badge:hover:active,.badge:active,
+.proj-tag:hover:active,.proj-tag:active{
+  transform:scale(.96);transition-duration:.12s}
+/* nav selecting: pill stays put, underline glides in once */
+.nav-links a,.nav-links a.active{transform:none}
+.nav-links a::after{content:"";position:absolute;left:18%;right:18%;bottom:5px;
+  height:3px;border-radius:99px;pointer-events:none;
+  background:linear-gradient(92deg,#a78bfa,#8b7cc8,#c99a5b);
+  transform:scaleX(0);opacity:0;transform-origin:50% 50%;
+  transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .25s ease}
+.nav-links a.active::after{transform:scaleX(1);opacity:1;animation:none}
+.nav-links a.nav-cta::after{display:none}
+/* selection sparkles: single gentle pop, no overshoot */
+@keyframes sel-pop{
+  0%{transform:translate(0,0) scale(.4) rotate(0deg);opacity:0}
+  30%{opacity:1}
+  100%{transform:translate(var(--dx),var(--dy)) scale(1) rotate(90deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .btn,.nav-cta,.chip,.badge,.proj-tag,.nav-links a,
+  .nav-links a::after{transition:none}
+}
 </style>
 </body>
 </html>
