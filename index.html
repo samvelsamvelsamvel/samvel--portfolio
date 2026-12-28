@@ -612,6 +612,24 @@ body.cursor-on #cursor-glow,body.cursor-on #cursor-ring{opacity:1}
   body::before{opacity:.3}
 }
 @media (prefers-reduced-motion:reduce){#cursor-glow,#cursor-ring{display:none}}
+
+/* ===== v-headline-cursor: Sam 2026-12-28 video fix =====
+   The 2 brown boxes were gradient-clip text ("live" / "websites.")
+   rendering as solid blocks on his Mac. All gradient-clip text is now
+   solid readable brown — no boxes anywhere. Headline is one clean
+   single flow. Cursor circle/ring removed; a ribbon thread trail
+   (canvas, JS below) follows instead. */
+h1{font-size:clamp(2.55rem,6.1vw,4.35rem);max-width:21ch;text-wrap:balance}
+h1 em,.logo em,.kicker,.marquee-track b,.service.featured h3{
+  background:none;background-image:none;
+  -webkit-background-clip:initial;background-clip:initial;
+  color:#8a5a2b;-webkit-text-fill-color:#8a5a2b;animation:none}
+h1 em{font-style:italic;text-decoration:underline;text-decoration-color:rgba(201,154,91,.65);
+  text-decoration-thickness:.055em;text-underline-offset:.14em}
+.kicker{color:#7c4a20;-webkit-text-fill-color:#7c4a20}
+#cursor-glow,#cursor-ring{display:none!important}
+#ribbon-trail{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:96}
+@media (prefers-reduced-motion:reduce){#ribbon-trail{display:none}}
 </style>
 </head>
 <body>
@@ -1147,44 +1165,67 @@ body.cursor-on #cursor-glow,body.cursor-on #cursor-ring{opacity:1}
 })();
 </script>
 <script>
-/* v-smooth cursor follow: a soft brown glow trails the mouse with a
-   liquid-glass ring that grows over links/buttons. Desktop fine-pointer
-   only, off for reduced-motion/touch. One rAF loop that sleeps when the
-   follower settles — replaces sparkle/spotlight/magnetic for smoothness. */
+/* Ribbon thread cursor trail (Sam 2026-12-28): circle/ring removed.
+   A soft brown-gold ribbon thread trails the mouse and fades away,
+   with a tiny rotating diamond spark at its head. Canvas only, no DOM
+   churn; rAF runs only while moving/fading, then sleeps. Desktop
+   fine-pointer only, off for touch/reduced-motion. */
 (function(){
   "use strict";
   if(!window.matchMedia||!matchMedia('(pointer:fine)').matches)return;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  var glow=document.createElement('div');glow.id='cursor-glow';glow.setAttribute('aria-hidden','true');
-  var ring=document.createElement('div');ring.id='cursor-ring';ring.setAttribute('aria-hidden','true');
-  document.body.appendChild(glow);document.body.appendChild(ring);
-  var tx=-100,ty=-100,gx=-100,gy=-100,rx=-100,ry=-100,scale=1,tScale=1,running=false,shown=false;
+  var cv=document.createElement('canvas');cv.id='ribbon-trail';cv.setAttribute('aria-hidden','true');
+  document.body.appendChild(cv);
+  var ctx=cv.getContext('2d'),W=0,H=0,dpr=Math.min(window.devicePixelRatio||1,2);
+  function size(){W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);}
+  size();addEventListener('resize',size,{passive:true});
+  var pts=[],running=false,head=null,angle=0,hover=false;
   function frame(){
-    gx+=(tx-gx)*0.085; gy+=(ty-gy)*0.085;      /* glow trails softly */
-    rx+=(tx-rx)*0.22;  ry+=(ty-ry)*0.22;       /* ring follows closer */
-    scale+=(tScale-scale)*0.18;
-    glow.style.transform='translate3d('+gx.toFixed(1)+'px,'+gy.toFixed(1)+'px,0)';
-    ring.style.transform='translate3d('+rx.toFixed(1)+'px,'+ry.toFixed(1)+'px,0) scale('+scale.toFixed(3)+')';
-    if(Math.abs(tx-gx)>0.4||Math.abs(ty-gy)>0.4||Math.abs(tx-rx)>0.3||Math.abs(tScale-scale)>0.004){
-      requestAnimationFrame(frame);
-    }else{running=false;}
+    ctx.clearRect(0,0,W,H);
+    var now=performance.now();
+    pts=pts.filter(function(p){return now-p.t<520;});
+    if(pts.length>1){
+      ctx.lineCap='round';ctx.lineJoin='round';
+      for(var pass=0;pass<2;pass++){
+        for(var i=1;i<pts.length;i++){
+          var a=pts[i-1],b=pts[i],life=1-(now-b.t)/520,f=i/pts.length;
+          ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+          if(pass===0){ /* soft wide under-glow */
+            ctx.strokeStyle='rgba(201,154,91,'+(0.16*life*f).toFixed(3)+')';
+            ctx.lineWidth=(hover?13:10)*f+1;
+          }else{        /* ribbon thread core */
+            ctx.strokeStyle='rgba(138,90,43,'+(0.75*life*f).toFixed(3)+')';
+            ctx.lineWidth=(hover?3.4:2.6)*f+0.4;
+          }
+          ctx.stroke();
+        }
+      }
+    }
+    if(head&&now-head.t<520){
+      angle+=0.09;
+      var s=hover?8:6;
+      ctx.save();ctx.translate(head.x,head.y);ctx.rotate(angle);
+      ctx.fillStyle='rgba(169,116,63,.95)';
+      ctx.beginPath();ctx.moveTo(0,-s);ctx.lineTo(s*0.42,0);ctx.lineTo(0,s);ctx.lineTo(-s*0.42,0);ctx.closePath();ctx.fill();
+      ctx.fillStyle='rgba(255,250,240,.95)';
+      ctx.beginPath();ctx.arc(0,0,1.6,0,6.283);ctx.fill();
+      ctx.restore();
+    }
+    if(pts.length|| (head&&now-head.t<520)){requestAnimationFrame(frame);}
+    else{running=false;ctx.clearRect(0,0,W,H);}
   }
   function wake(){if(!running){running=true;requestAnimationFrame(frame);}}
   addEventListener('pointermove',function(e){
-    tx=e.clientX;ty=e.clientY;
-    if(!shown){shown=true;gx=rx=tx;gy=ry=ty;document.body.classList.add('cursor-on');}
-    wake();
+    var p={x:e.clientX,y:e.clientY,t:performance.now()};
+    var last=pts[pts.length-1];
+    if(!last||Math.hypot(p.x-last.x,p.y-last.y)>2.5)pts.push(p);
+    if(pts.length>42)pts.splice(0,pts.length-42);
+    head=p;wake();
   },{passive:true});
   addEventListener('pointerover',function(e){
-    tScale=(e.target.closest&&e.target.closest('a,button'))?1.7:1;wake();
+    hover=!!(e.target.closest&&e.target.closest('a,button'));wake();
   },{passive:true});
-  addEventListener('pointerdown',function(){tScale=0.82;wake();},{passive:true});
-  addEventListener('pointerup',function(e){
-    tScale=(e.target.closest&&e.target.closest('a,button'))?1.7:1;wake();
-  },{passive:true});
-  document.addEventListener('mouseleave',function(){
-    shown=false;document.body.classList.remove('cursor-on');
-  });
+  document.addEventListener('mouseleave',function(){pts=[];head=null;wake();});
 })();
 </script>
 </body>
