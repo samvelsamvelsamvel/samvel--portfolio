@@ -1423,22 +1423,34 @@ body.is-scrolling .badge,body.is-scrolling .chip,body.is-scrolling .marquee{
   "use strict";
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* 1) selection sparkles */
+  /* 1) selection sparkles — only AFTER selecting finishes
+     (pointerup/keyup), never mid-drag; resets when cleared so
+     re-selecting the same text sparkles again. */
   if(!reduced){
-    var selTimer=null,lastKey="";
+    var lastKey="";
     document.addEventListener("selectionchange",function(){
-      clearTimeout(selTimer);
-      selTimer=setTimeout(function(){
+      var sel=window.getSelection();
+      if(!sel||sel.isCollapsed) lastKey="";
+    });
+    function burst(){
+      setTimeout(function(){
         var sel=window.getSelection();
         if(!sel||sel.isCollapsed||!sel.rangeCount) return;
         var text=String(sel).trim();
         if(text.length<2) return;
-        var rect;
-        try{ rect=sel.getRangeAt(0).getBoundingClientRect(); }catch(e){ return; }
+        var node=sel.anchorNode;
+        var host=node&&(node.nodeType===1?node:node.parentElement);
+        if(host&&host.closest&&host.closest("nav,.btn,.chip,.badge,.nav-cta")) return;
+        var rects;
+        try{ rects=sel.getRangeAt(0).getClientRects(); }catch(e){ return; }
+        if(!rects||!rects.length) return;
+        var rect=rects[rects.length-1];
         if(!rect||(!rect.width&&!rect.height)) return;
+        if(rect.bottom<0||rect.top>window.innerHeight) return;
         var key=text.length+"|"+Math.round(rect.right)+"|"+Math.round(rect.bottom);
         if(key===lastKey) return;
         lastKey=key;
+        if(document.querySelectorAll(".sel-spark").length>20) return;
         for(var i=0;i<7;i++){
           var sp=document.createElement("span");
           sp.className="sel-spark";sp.setAttribute("aria-hidden","true");
@@ -1448,31 +1460,76 @@ body.is-scrolling .badge,body.is-scrolling .chip,body.is-scrolling .marquee{
           sp.style.setProperty("--dx",(Math.cos(ang)*dist).toFixed(0)+"px");
           sp.style.setProperty("--dy",(Math.sin(ang)*dist-14).toFixed(0)+"px");
           document.body.appendChild(sp);
-          (function(el){setTimeout(function(){el.remove();},780);})(sp);
+          (function(el){
+            el.addEventListener("animationend",function(){el.remove();});
+            setTimeout(function(){el.remove();},850);
+          })(sp);
         }
-      },260);
-    });
+      },60);
+    }
+    document.addEventListener("pointerup",burst,{passive:true});
+    document.addEventListener("keyup",burst);
+    window.addEventListener("scroll",function(){
+      document.querySelectorAll(".sel-spark").forEach(function(el){el.remove();});
+    },{passive:true});
   }
 
-  /* 2) scrollspy nav selection */
-  var links={};
+  /* 2) scrollspy nav selection — deterministic from scroll position.
+     Clicking an option selects it at once and locks the pill during
+     the smooth scroll (no flicker through sections in between);
+     page bottom always selects Contact; hero selects none. */
+  var links={},secs=[];
   document.querySelectorAll(".nav-links a[href^='#']").forEach(function(a){
     links[a.getAttribute("href").slice(1)]=a;
   });
-  if("IntersectionObserver" in window){
-    var spy=new IntersectionObserver(function(entries){
-      entries.forEach(function(en){
-        if(!en.isIntersecting) return;
-        Object.keys(links).forEach(function(id){
-          links[id].classList.toggle("active",id===en.target.id);
-        });
-      });
-    },{rootMargin:"-38% 0px -52% 0px"});
-    ["work","skills","services","about","contact"].forEach(function(id){
-      var sec=document.getElementById(id);
-      if(sec) spy.observe(sec);
+  ["work","skills","services","about","contact"].forEach(function(id){
+    var sec=document.getElementById(id);
+    if(sec&&links[id]) secs.push({id:id,el:sec,top:0});
+  });
+  var currentId="__none",lockId=null,lockUntil=0,spyTick=false;
+  function setActive(id){
+    if(id===currentId) return;
+    currentId=id;
+    Object.keys(links).forEach(function(k){
+      var on=k===id;
+      links[k].classList.toggle("active",on);
+      if(on) links[k].setAttribute("aria-current","true");
+      else links[k].removeAttribute("aria-current");
     });
   }
+  function measureSecs(){
+    var sy=window.scrollY;
+    secs.forEach(function(x){ x.top=x.el.getBoundingClientRect().top+sy; });
+  }
+  function spy(){
+    spyTick=false;
+    if(lockId&&Date.now()<lockUntil){ setActive(lockId); return; }
+    lockId=null;
+    var vh2=window.innerHeight,sy=window.scrollY;
+    var docH=document.documentElement.scrollHeight;
+    if(sy+vh2>=docH-6){ setActive("contact"); return; }
+    var probe=sy+Math.min(vh2*0.42,420),active=null;
+    secs.forEach(function(x){ if(x.top<=probe) active=x.id; });
+    setActive(active);
+  }
+  function spyWake(){
+    if(!spyTick){ spyTick=true; requestAnimationFrame(spy); }
+  }
+  Object.keys(links).forEach(function(id){
+    links[id].addEventListener("click",function(){
+      lockId=id; lockUntil=Date.now()+1200; setActive(id);
+      setTimeout(spyWake,1250);
+    });
+  });
+  ["wheel","touchmove"].forEach(function(ev){
+    window.addEventListener(ev,function(){ lockId=null; lockUntil=0; },{passive:true});
+  });
+  window.addEventListener("scroll",spyWake,{passive:true});
+  window.addEventListener("resize",function(){ measureSecs(); spyWake(); },{passive:true});
+  window.addEventListener("load",function(){ measureSecs(); spyWake(); });
+  measureSecs();
+  setTimeout(function(){ measureSecs(); spyWake(); },700);
+  spy();
 
   /* 3+4) nav settle + mock tilt on scroll */
   var mocks=[];
@@ -1614,5 +1671,28 @@ section>*:not(.px-orb):not(.sec-ghost),.hero .wrap{position:relative;z-index:1}
   measure();wake();
 })();
 </script>
+
+<style>
+/* ===== v-select-fix: selecting options bug fix (Sam 2026-12-28) =====
+   Selecting a nav option hid the section heading under the floating
+   glass nav pill (no scroll offset); the CTA wrongly took the white
+   active-pill style; press morph radius snapped (not transitioned);
+   chips/buttons text-selected instead of pressing cleanly. */
+html{scroll-padding-top:104px}
+@media(max-width:700px){html{scroll-padding-top:92px}}
+.nav-links a.active{transform:none}
+.nav-links a.nav-cta.active{color:#fff;
+  background:linear-gradient(120deg,rgba(201,154,91,.92),rgba(138,90,43,.92) 38%,rgba(111,69,37,.92) 68%,rgba(176,122,69,.92));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.68),inset 0 -2px 6px rgba(93,58,30,.22),0 16px 38px rgba(138,90,43,.40)}
+.nav-links a.nav-cta.active::after{display:none}
+.btn,.nav-cta,.chip,.badge,.nav-links a{
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  -webkit-user-select:none;user-select:none}
+.btn,.nav-cta,.chip,.badge{
+  transition:transform .38s cubic-bezier(.34,1.56,.64,1),border-radius .38s cubic-bezier(.34,1.56,.64,1),box-shadow .3s ease,background .3s ease}
+@media (prefers-reduced-motion:reduce){
+  .btn,.nav-cta,.chip,.badge{transition:none}
+}
+</style>
 </body>
 </html>
