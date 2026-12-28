@@ -222,6 +222,48 @@ footer a{font-weight:800;padding:6px 2px}
   .reveal{opacity:1;transform:none}
   #intro{display:none}
 }
+/* ===== v-scroll: animation on EVERY scroll (Sam asked 2026-12-28) =====
+   One removable block: scrubbed reveals tied 1:1 to scroll position
+   (reversible — scroll up and they rewind), hero exit parallax, ghost
+   words drifting, marquee velocity, ribbon thread drawing down the side.
+   Transform/opacity only; ambient loops pause while scrolling. */
+html.scrub-on .scrub{transition:none!important}
+html.scrub-on .marquee-track{animation:none;will-change:transform}
+html.scrub-on .stars{inset:-14% 0;will-change:transform}
+body.is-scrolling h1 em,body.is-scrolling .dot{animation-play-state:paused}
+.projects,.skills,.services{perspective:1200px}
+.project:hover{translate:0 -5px}
+.skill:hover{translate:0 -6px}
+.service:hover{translate:0 -6px}
+/* ribbon thread rail down the left edge, drawn by scroll */
+#thread-rail{position:fixed;left:11px;top:88px;bottom:26px;width:3px;border-radius:99px;
+  background:rgba(220,228,255,.12);z-index:60;pointer-events:none}
+#thread-fill{position:absolute;inset:0;border-radius:99px;background:var(--thread);
+  transform-origin:50% 0;transform:scaleY(0)}
+#thread-knot{position:absolute;left:50%;top:0;width:15px;height:15px;margin:-7px 0 0 -7.5px;
+  border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,var(--ribbon) 60%,#b388ff);
+  box-shadow:0 0 16px 3px rgba(255,77,109,.65);will-change:transform}
+@media(max-width:640px){#thread-rail{left:5px;width:2px}#thread-knot{width:11px;height:11px;margin:-5px 0 0 -5.5px}}
+/* giant outline ghost word behind each section, drifts with scroll */
+.sec-ghost{position:absolute;top:6px;right:-14px;font-family:"Fraunces",serif;font-style:italic;
+  font-size:clamp(4.2rem,14vw,9rem);line-height:1;color:transparent;white-space:nowrap;
+  -webkit-text-stroke:1px rgba(220,228,255,.10);pointer-events:none;user-select:none;z-index:0}
+section>*{position:relative;z-index:1}
+/* gradient thread line under each heading, draws in with scroll */
+.thread-line{display:block;height:3px;width:min(170px,46vw);border-radius:99px;margin:14px 0 4px;
+  background:var(--thread);transform-origin:0 50%;transform:scaleX(0)}
+/* scroll cue in hero */
+.scroll-cue{display:flex;align-items:center;gap:10px;margin-top:38px;color:var(--muted);
+  font-weight:800;font-size:.8rem;letter-spacing:.18em;text-transform:uppercase}
+.scroll-cue i{width:24px;height:38px;border:2px solid rgba(220,228,255,.4);border-radius:14px;position:relative;flex:none}
+.scroll-cue i::after{content:"";position:absolute;left:50%;top:7px;width:5px;height:9px;margin-left:-2.5px;
+  border-radius:99px;background:var(--ribbon);animation:cueDrop 1.6s ease-in-out infinite}
+@keyframes cueDrop{0%{transform:translateY(0);opacity:1}70%{transform:translateY(13px);opacity:0}100%{transform:translateY(0);opacity:0}}
+body.is-scrolling .scroll-cue i::after{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){
+  #thread-rail,.scroll-cue{display:none}
+  .thread-line{transform:none}
+}
 </style>
 </head>
 <body>
@@ -274,6 +316,7 @@ footer a{font-weight:800;padding:6px 2px}
       <span class="chip">☕ <b>Core Java</b> · L&amp;T EduTech</span>
       <span class="chip">🚀 <b>1 live app</b> · <b>1 client website</b> · <b>1 tournament site</b></span>
     </div>
+      <div class="scroll-cue" aria-hidden="true"><i></i> Scroll — everything moves</div>
   </div>
 </header>
 
@@ -522,14 +565,236 @@ footer a{font-weight:800;padding:6px 2px}
     if (ticking) return;
     ticking = true;
     requestAnimationFrame(function(){
-      var h = document.documentElement;
-      var max = h.scrollHeight - h.clientHeight;
-      bar.style.transform = "scaleX(" + (max > 0 ? Math.min(1, h.scrollTop / max) : 0) + ")";
+      /* progress bar is driven by the v-scroll block below (smoothed) */
       ticking = false;
     });
   }
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
+})();
+</script>
+<script>
+/* v-scroll: animation on every scroll. Single rAF loop, lerp-smoothed
+   scroll position, cached element offsets (no layout reads per frame),
+   transform/opacity writes only, and only when a value actually changed. */
+(function(){
+  "use strict";
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var doc = document.documentElement;
+  doc.classList.add("scrub-on");
+
+  function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+  function ease(p){ return 1-Math.pow(1-p,3); }
+
+  /* ribbon thread rail + ghost words + heading thread lines */
+  var rail = document.createElement("div");
+  rail.id = "thread-rail"; rail.setAttribute("aria-hidden","true");
+  rail.innerHTML = '<div id="thread-fill"></div><div id="thread-knot"></div>';
+  document.body.appendChild(rail);
+  var fill = rail.firstChild, knot = rail.lastChild;
+
+  var ghostWords = {work:"proof",skills:"stack",services:"make",about:"world",contact:"hello"};
+  var ghosts = [];
+  Object.keys(ghostWords).forEach(function(id){
+    var sec = document.getElementById(id); if(!sec) return;
+    var g = document.createElement("span");
+    g.className = "sec-ghost"; g.setAttribute("aria-hidden","true");
+    g.textContent = ghostWords[id];
+    sec.insertBefore(g, sec.firstChild);
+    ghosts.push({el:g, sec:sec, top:0, h:0, last:null});
+  });
+
+  /* scrub targets: [selector, params] — y/x/rot/rotX/scale travel from
+     the given offset to 0/1 as the element scrubs into view; stagger
+     delays each item's progress inside its group. */
+  var groups = [
+    [".sec-head",        {y:64,  x:-36, scale:.96, op:.30}],
+    [".thread-line",     {line:true, op:1}],
+    [".project",         {y:96,  rotX:7, scale:.94, op:.25, altX:44}],
+    [".feat-list li",    {x:30,  op:.15, stagger:.09, group:6}],
+    [".skill",           {y:58,  rot:2.6, scale:.92, op:.25, stagger:.07, group:4}],
+    [".skill .ic",       {rot:-20, scale:.65, op:.4, stagger:.07, group:4}],
+    [".service",         {y:76,  rotX:6, scale:.95, op:.25, stagger:.1, group:3}],
+    [".about-card",      {y:60,  scale:.96, op:.3}],
+    [".steps li",        {altX:52, op:.2, stagger:.1, group:4}],
+    [".contact",         {y:70,  scale:.93, op:.3}],
+    ["footer",           {y:34,  op:.3, end:.9}]
+  ];
+  document.querySelectorAll(".sec-head h2").forEach(function(h){
+    var line = document.createElement("span");
+    line.className = "thread-line"; line.setAttribute("aria-hidden","true");
+    h.parentNode.insertBefore(line, h.nextSibling);
+  });
+
+  var targets = [];
+  groups.forEach(function(g){
+    var els = document.querySelectorAll(g[0]);
+    els.forEach(function(el,i){
+      el.classList.remove("reveal","in","d1","d2","d3");
+      el.classList.add("scrub");
+      targets.push({el:el, p:g[1], i:i, top:0, h:0, last:-1});
+    });
+  });
+
+  /* continuous parallax pieces */
+  var visuals = [];
+  document.querySelectorAll(".proj-visual").forEach(function(el){
+    visuals.push({el:el, top:0, h:0, last:null});
+  });
+  var heroBits = [];
+  [[".hero .badge",.06],[".hero h1",.14],[".hero .lede",.20],
+   [".hero .btns",.26],[".hero .hero-meta",.32]].forEach(function(pair){
+    var el = document.querySelector(pair[0]); if(!el) return;
+    el.classList.remove("reveal","in","d1","d2","d3");
+    el.classList.add("scrub");
+    heroBits.push({el:el, f:pair[1], last:null});
+  });
+  var moon = document.querySelector(".moon");
+  var heroGhost = document.querySelector(".hero .ghost");
+  var stars = document.querySelector(".stars");
+  var cue = document.querySelector(".scroll-cue");
+  var bar = document.getElementById("progress");
+  var track = document.getElementById("marquee");
+  var marquee = track ? track.parentNode : null;
+
+  var vh = window.innerHeight, docH = 1, railH = 1, trackHalf = 0, marqueeTop = 0;
+  function measure(){
+    vh = window.innerHeight;
+    docH = Math.max(1, doc.scrollHeight - vh);
+    railH = rail.clientHeight;
+    var sy = window.scrollY;
+    targets.forEach(function(t){
+      var r = t.el.getBoundingClientRect();
+      t.top = r.top + sy; t.h = r.height;
+    });
+    visuals.forEach(function(v){
+      var r = v.el.getBoundingClientRect();
+      v.top = r.top + sy; v.h = r.height;
+    });
+    ghosts.forEach(function(g){
+      var r = g.sec.getBoundingClientRect();
+      g.top = r.top + sy; g.h = r.height;
+    });
+    if (track) trackHalf = track.scrollWidth / 2;
+    if (marquee) marqueeTop = marquee.getBoundingClientRect().top + sy;
+  }
+
+  var smooth = window.scrollY, prevSmooth = smooth, running = false;
+  var marqueeX = 0, skew = 0, lastTime = 0, lastBar = -1;
+
+  function frame(now){
+    var dt = Math.min(50, now - (lastTime || now)); lastTime = now;
+    var target = window.scrollY;
+    smooth += (target - smooth) * 0.16;
+    if (Math.abs(target - smooth) < 0.05) smooth = target;
+    var vel = smooth - prevSmooth; prevSmooth = smooth;
+    var s = smooth;
+
+    /* progress bar + ribbon thread */
+    var prog = clamp(s / docH, 0, 1);
+    if (Math.abs(prog - lastBar) > 0.0005){
+      lastBar = prog;
+      if (bar) bar.style.transform = "scaleX(" + prog + ")";
+      fill.style.transform = "scaleY(" + prog + ")";
+      knot.style.transform = "translateY(" + (prog * railH) + "px) rotate(" + (prog * 540) + "deg)";
+      if (stars) stars.style.transform = "translateY(" + (-prog * vh * 0.12) + "px)";
+    }
+
+    /* hero exit parallax — every layer leaves at its own speed */
+    if (s < vh * 1.3){
+      heroBits.forEach(function(b){
+        var y = -s * b.f, o = clamp(1 - s / (vh * 0.95) * 0.75, 0.25, 1);
+        var key = Math.round(y) + "|" + o.toFixed(2);
+        if (key !== b.last){ b.last = key;
+          b.el.style.transform = "translate3d(0," + y.toFixed(1) + "px,0)";
+          b.el.style.opacity = o; }
+      });
+      if (moon) moon.style.transform = "translate3d(" + (-s * 0.10) + "px," + (s * 0.38) + "px,0)";
+      if (heroGhost) heroGhost.style.transform = "translate3d(" + (s * 0.30) + "px," + (s * 0.12) + "px,0)";
+      if (cue) cue.style.opacity = clamp(1 - s / 140, 0, 1);
+    }
+
+    /* marquee: constant drift + scroll velocity, leans with speed */
+    var marqueeVisible = marquee && (marqueeTop - s) < vh && (marqueeTop - s) > -90;
+    if (track && trackHalf > 0 && marqueeVisible){
+      marqueeX -= dt * 0.045 + vel * 0.55;
+      marqueeX = ((marqueeX % trackHalf) + trackHalf) % trackHalf;
+      skew += (clamp(vel * 0.10, -7, 7) - skew) * 0.12;
+      track.style.transform = "translate3d(" + (-marqueeX).toFixed(1) + "px,0,0) skewX(" + skew.toFixed(2) + "deg)";
+    }
+
+    /* ghost words drift sideways as their section passes */
+    ghosts.forEach(function(g){
+      var rel = (g.top + g.h / 2 - s - vh / 2) / vh; /* -1..1 near centre */
+      if (rel < -1.4 || rel > 1.4) return;
+      var x = clamp(rel, -1, 1) * -90;
+      if (g.last === null || Math.abs(x - g.last) > 0.5){
+        g.last = x;
+        g.el.style.transform = "translate3d(" + x.toFixed(1) + "px,0,0)";
+      }
+    });
+
+    /* project visuals parallax against their card */
+    visuals.forEach(function(v){
+      var rel = (v.top + v.h / 2 - s - vh / 2) / vh;
+      if (rel < -1.3 || rel > 1.3) return;
+      var y = clamp(rel, -1, 1) * 20;
+      if (v.last === null || Math.abs(y - v.last) > 0.4){
+        v.last = y;
+        v.el.style.transform = "translate3d(0," + y.toFixed(1) + "px,0) scale(1.08)";
+      }
+    });
+
+    /* scrubbed reveals — tied to scroll, reversible */
+    for (var k = 0; k < targets.length; k++){
+      var t = targets[k], prm = t.p;
+      var topInView = t.top - s;
+      if (topInView > vh * 1.25 || topInView + t.h < -vh * 0.35) continue;
+      var end = (prm.end || 0.52) * vh;
+      var p = clamp((vh * 0.99 - topInView) / (vh * 0.99 - end), 0, 1);
+      if (prm.stagger) p = clamp(p * (1 + prm.stagger * (prm.group - 1)) - prm.stagger * (t.i % prm.group), 0, 1);
+      if (Math.abs(p - t.last) < 0.0015) continue;
+      t.last = p;
+      var e = ease(p), inv = 1 - e;
+      if (prm.line){
+        t.el.style.transform = "scaleX(" + e + ")";
+        continue;
+      }
+      var x = (prm.x || 0) * inv;
+      if (prm.altX) x += (t.i % 2 ? prm.altX : -prm.altX) * inv;
+      var tf = "translate3d(" + x.toFixed(1) + "px," + ((prm.y || 0) * inv).toFixed(1) + "px,0)";
+      if (prm.rot) tf += " rotate(" + ((t.i % 2 ? -prm.rot : prm.rot) * inv).toFixed(2) + "deg)";
+      if (prm.rotX) tf += " rotateX(" + (prm.rotX * inv).toFixed(2) + "deg)";
+      if (prm.scale) tf += " scale(" + (prm.scale + (1 - prm.scale) * e).toFixed(3) + ")";
+      t.el.style.transform = tf;
+      t.el.style.opacity = (prm.op + (1 - prm.op) * e).toFixed(3);
+    }
+
+    var settled = Math.abs(target - smooth) < 0.05 && Math.abs(skew) < 0.05;
+    if (!settled || marqueeVisible){
+      requestAnimationFrame(frame);
+    } else {
+      running = false; lastTime = 0;
+    }
+  }
+  function wake(){
+    if (!running){ running = true; requestAnimationFrame(frame); }
+  }
+  window.addEventListener("scroll", wake, { passive: true });
+
+  var lastW = window.innerWidth, resizeTimer = null;
+  window.addEventListener("resize", function(){
+    /* ignore iOS toolbar height-only resizes mid-scroll */
+    if (window.innerWidth === lastW && Math.abs(window.innerHeight - vh) < 130) return;
+    lastW = window.innerWidth;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function(){ measure(); wake(); }, 180);
+  }, { passive: true });
+  window.addEventListener("load", function(){ measure(); wake(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ measure(); wake(); });
+
+  measure();
+  wake();
 })();
 </script>
 </body>
