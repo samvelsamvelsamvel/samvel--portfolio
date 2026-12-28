@@ -630,6 +630,61 @@ h1 em{font-style:italic;text-decoration:underline;text-decoration-color:rgba(201
 #cursor-glow,#cursor-ring{display:none!important}
 #ribbon-trail{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:96}
 @media (prefers-reduced-motion:reduce){#ribbon-trail{display:none}}
+
+/* ===== v-select-scroll: Sam 2026-12-28 =====
+   Attractive SELECTING animation + stronger scroll animation.
+   Text selection: warm caramel ribbon highlight, deep-brown text,
+   sparkle burst at the end of a selection (JS below).
+   Selecting items: nav active pill glides, buttons/chips press with
+   liquid squash + shine sweep, focus ring draws in.
+   Scroll: nav pill settles smaller after scrolling; product mocks
+   tilt gently as they pass (JS, transform only, sleeps when settled).
+   No blur added, no infinite paint — lag guards kept. */
+::selection{background:#c99a5b;color:#3a2415;text-shadow:0 1px 0 rgba(255,250,240,.55)}
+::-moz-selection{background:#c99a5b;color:#3a2415}
+h1::selection,h1 em::selection,h2::selection{background:#8a5a2b;color:#fffaf0}
+.contact::selection,.btn-primary::selection{background:#f3e7d3;color:#5d3a1e}
+a::selection{background:#b07a45;color:#ffffff}
+/* sparkles spawned where a text selection ends */
+.sel-spark{position:fixed;z-index:97;pointer-events:none;width:7px;height:7px;
+  background:linear-gradient(140deg,#e8c88f,#b07a45);
+  clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%);
+  animation:sel-pop .72s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes sel-pop{
+  0%{transform:translate(0,0) scale(.3) rotate(0deg);opacity:0}
+  25%{opacity:1}
+  100%{transform:translate(var(--dx),var(--dy)) scale(1.15) rotate(140deg);opacity:0}}
+/* selecting in the nav: liquid pill glides to the active section */
+.nav-links a{position:relative;transition:color .35s ease,background .35s ease,box-shadow .35s ease,transform .35s cubic-bezier(.34,1.56,.64,1)}
+.nav-links a.active{color:#5d3a1e;background:linear-gradient(140deg,rgba(255,255,255,.95),rgba(243,231,211,.85));
+  box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(138,90,43,.25),0 8px 20px rgba(93,58,30,.18);transform:translateY(-1px)}
+.nav-links a.active::after{content:"";position:absolute;left:18%;right:18%;bottom:5px;height:3px;border-radius:99px;
+  background:linear-gradient(92deg,#b07a45,#8a5a2b,#c99a5b);animation:sel-line .5s cubic-bezier(.22,1,.36,1)}
+@keyframes sel-line{from{transform:scaleX(0);opacity:0}to{transform:scaleX(1);opacity:1}}
+/* selecting buttons/chips: liquid squash, spring back, shine sweep */
+.btn,.nav-cta,.chip,.badge,.proj-tag{transition:transform .38s cubic-bezier(.34,1.56,.64,1),box-shadow .3s ease,background .3s ease}
+.btn:active,.nav-cta:active{transform:scale(.94,.90);transition-duration:.09s}
+.chip:active,.badge:active{transform:scale(.93);transition-duration:.09s}
+.btn::after,.nav-cta::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);
+  transform:translateX(-130%) skewX(-12deg)}
+.btn:active::after,.nav-cta:active::after{transform:translateX(130%) skewX(-12deg);transition:transform .55s ease}
+@media(hover:hover){
+  .btn:hover,.nav-cta:hover{transform:translateY(-2px) scale(1.02)}
+  .btn:hover::after,.nav-cta:hover::after{transform:translateX(130%) skewX(-12deg);transition:transform .7s ease}
+  .chip:hover{transform:translateY(-2px) scale(1.04)}
+}
+/* keyboard selecting: ribbon focus ring */
+a:focus-visible,button:focus-visible{outline:3px solid rgba(176,122,69,.85);outline-offset:3px;border-radius:12px}
+/* nav settles as you scroll */
+.nav-in{transition:box-shadow .4s ease,background .4s ease}
+body.scrolled .nav-in{box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(138,90,43,.16),0 22px 50px rgba(93,58,30,.28)}
+.phone,.browser{will-change:transform}
+@media (prefers-reduced-motion:reduce){
+  .sel-spark{display:none}
+  .btn,.nav-cta,.chip,.badge,.nav-links a{transition:none}
+  .btn::after,.nav-cta::after{display:none}
+}
 </style>
 </head>
 <body>
@@ -976,16 +1031,16 @@ h1 em{font-style:italic;text-decoration:underline;text-decoration-color:rgba(201
      the given offset to 0/1 as the element scrubs into view; stagger
      delays each item's progress inside its group. */
   var groups = [
-    [".sec-head",        {y:64,  x:-36, scale:.96, op:.30}],
+    [".sec-head",        {y:84,  x:-48, scale:.95, op:.25}],
     [".thread-line",     {line:true, op:1}],
-    [".project",         {y:96,  rotX:7, scale:.94, op:.25, altX:44}],
+    [".project",         {y:120, rotX:9, scale:.93, op:.22, altX:52}],
     [".feat-list li",    {x:30,  op:.15, stagger:.09, group:6}],
-    [".skill",           {y:58,  rot:2.6, scale:.92, op:.25, stagger:.07, group:4}],
+    [".skill",           {y:76,  rot:3.2, scale:.90, op:.22, stagger:.07, group:4}],
     [".skill .ic",       {rot:-20, scale:.65, op:.4, stagger:.07, group:4}],
-    [".service",         {y:76,  rotX:6, scale:.95, op:.25, stagger:.1, group:3}],
+    [".service",         {y:96,  rotX:8, scale:.94, op:.22, stagger:.1, group:3}],
     [".about-card",      {y:60,  scale:.96, op:.3}],
     [".steps li",        {altX:52, op:.2, stagger:.1, group:4}],
-    [".contact",         {y:70,  scale:.93, op:.3}],
+    [".contact",         {y:92,  scale:.92, op:.25}],
     ["footer",           {y:34,  op:.3, end:.9}]
   ];
   document.querySelectorAll(".sec-head h2").forEach(function(h){
@@ -1226,6 +1281,119 @@ h1 em{font-style:italic;text-decoration:underline;text-decoration-color:rgba(201
     hover=!!(e.target.closest&&e.target.closest('a,button'));wake();
   },{passive:true});
   document.addEventListener('mouseleave',function(){pts=[];head=null;wake();});
+})();
+</script>
+
+<script>
+/* v-select-scroll (Sam 2026-12-28): attractive selecting + scroll.
+   1) Text selection sparkle burst at selection end (debounced, cheap).
+   2) Scrollspy: nav pill marks the section being read.
+   3) Nav shadow settles after scrolling.
+   4) Product mocks tilt gently while passing (transform only,
+      cached offsets, rAF sleeps when settled — no lag). */
+(function(){
+  "use strict";
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* 1) selection sparkles */
+  if(!reduced){
+    var selTimer=null,lastKey="";
+    document.addEventListener("selectionchange",function(){
+      clearTimeout(selTimer);
+      selTimer=setTimeout(function(){
+        var sel=window.getSelection();
+        if(!sel||sel.isCollapsed||!sel.rangeCount) return;
+        var text=String(sel).trim();
+        if(text.length<2) return;
+        var rect;
+        try{ rect=sel.getRangeAt(0).getBoundingClientRect(); }catch(e){ return; }
+        if(!rect||(!rect.width&&!rect.height)) return;
+        var key=text.length+"|"+Math.round(rect.right)+"|"+Math.round(rect.bottom);
+        if(key===lastKey) return;
+        lastKey=key;
+        for(var i=0;i<7;i++){
+          var sp=document.createElement("span");
+          sp.className="sel-spark";sp.setAttribute("aria-hidden","true");
+          var ang=(i/7)*Math.PI*2,dist=26+Math.random()*30;
+          sp.style.left=(rect.right-3)+"px";
+          sp.style.top=(rect.bottom-8)+"px";
+          sp.style.setProperty("--dx",(Math.cos(ang)*dist).toFixed(0)+"px");
+          sp.style.setProperty("--dy",(Math.sin(ang)*dist-14).toFixed(0)+"px");
+          document.body.appendChild(sp);
+          (function(el){setTimeout(function(){el.remove();},780);})(sp);
+        }
+      },260);
+    });
+  }
+
+  /* 2) scrollspy nav selection */
+  var links={};
+  document.querySelectorAll(".nav-links a[href^='#']").forEach(function(a){
+    links[a.getAttribute("href").slice(1)]=a;
+  });
+  if("IntersectionObserver" in window){
+    var spy=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(!en.isIntersecting) return;
+        Object.keys(links).forEach(function(id){
+          links[id].classList.toggle("active",id===en.target.id);
+        });
+      });
+    },{rootMargin:"-38% 0px -52% 0px"});
+    ["work","skills","services","about","contact"].forEach(function(id){
+      var sec=document.getElementById(id);
+      if(sec) spy.observe(sec);
+    });
+  }
+
+  /* 3+4) nav settle + mock tilt on scroll */
+  var mocks=[];
+  if(!reduced){
+    document.querySelectorAll(".phone,.browser").forEach(function(el){
+      el.style.animation="none";
+      mocks.push({el:el,top:0,h:0,cur:0,last:null});
+    });
+  }
+  var vh=window.innerHeight,running=false,smooth=window.scrollY;
+  function measure(){
+    vh=window.innerHeight;
+    var sy=window.scrollY;
+    mocks.forEach(function(m){
+      var r=m.el.getBoundingClientRect();
+      m.top=r.top+sy;m.h=r.height;
+    });
+  }
+  function frame(){
+    var target=window.scrollY;
+    smooth+=(target-smooth)*0.22;
+    if(Math.abs(target-smooth)<0.05)smooth=target;
+    document.body.classList.toggle("scrolled",smooth>60);
+    var moving=false;
+    mocks.forEach(function(m){
+      var rel=(m.top+m.h/2-smooth-vh/2)/vh;
+      if(rel<-1.25||rel>1.25)return;
+      var want=Math.max(-1,Math.min(1,rel));
+      m.cur+=(want-m.cur)*0.16;
+      if(Math.abs(want-m.cur)>0.002)moving=true;
+      var key=m.cur.toFixed(3);
+      if(key!==m.last){
+        m.last=key;
+        m.el.style.transform="translate3d(0,"+(m.cur*12).toFixed(1)+"px,0) rotate("+(m.cur*-2.4).toFixed(2)+"deg) scale("+(1-Math.abs(m.cur)*0.025).toFixed(3)+")";
+      }
+    });
+    if(Math.abs(target-smooth)>=0.05||moving){requestAnimationFrame(frame);}
+    else{running=false;}
+  }
+  function wake(){if(!running){running=true;requestAnimationFrame(frame);}}
+  window.addEventListener("scroll",wake,{passive:true});
+  var lastW=window.innerWidth,rz=null;
+  window.addEventListener("resize",function(){
+    if(window.innerWidth===lastW&&Math.abs(window.innerHeight-vh)<130)return;
+    lastW=window.innerWidth;
+    clearTimeout(rz);rz=setTimeout(function(){measure();wake();},180);
+  },{passive:true});
+  window.addEventListener("load",function(){measure();wake();});
+  measure();wake();
 })();
 </script>
 </body>
