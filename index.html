@@ -685,6 +685,79 @@ body.scrolled .nav-in{box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1p
   .btn,.nav-cta,.chip,.badge,.nav-links a{transition:none}
   .btn::after,.nav-cta::after{display:none}
 }
+
+/* ===== v-glass: Glassmorphism (Sam 2026-12-28) =====
+   Premium beige/brown/white frosted glass, iOS liquid-glass family,
+   in select places only: project visual stages, badge/chips/tags,
+   featured service, contact panel, marquee strip, skill/step icons.
+   Smooth guards: blur is small-surface, drops while scrolling,
+   lighter on phones; open layout elsewhere stays (no boxes back). */
+.proj-visual{
+  background:
+    radial-gradient(420px 260px at 18% 8%,rgba(255,255,255,.75),transparent 62%),
+    radial-gradient(380px 280px at 88% 92%,rgba(201,154,91,.38),transparent 65%),
+    linear-gradient(155deg,rgba(255,255,255,.52),rgba(255,250,240,.26) 48%,rgba(243,231,211,.42));
+  border:1px solid rgba(255,255,255,.72);border-radius:36px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(138,90,43,.16),
+    inset 1px 0 0 rgba(255,255,255,.55),0 28px 60px rgba(93,58,30,.20);
+  backdrop-filter:blur(14px) saturate(165%) brightness(1.05);
+  -webkit-backdrop-filter:blur(14px) saturate(165%) brightness(1.05);
+  transition:background .35s ease}
+.proj-visual::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(118deg,rgba(255,255,255,.55),transparent 34%,transparent 72%,rgba(255,250,240,.28))}
+.badge,.chip,.proj-tag,.mini-chips span,.btn-ghost,.btn-outline{
+  background:linear-gradient(140deg,rgba(255,255,255,.62),rgba(255,250,240,.34) 55%,rgba(243,231,211,.5));
+  border:1px solid rgba(255,255,255,.78);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(138,90,43,.14),0 12px 28px rgba(93,58,30,.14);
+  backdrop-filter:blur(12px) saturate(175%) brightness(1.06);
+  -webkit-backdrop-filter:blur(12px) saturate(175%) brightness(1.06)}
+.service.featured,.contact{
+  background:
+    radial-gradient(520px 300px at 12% 0%,rgba(255,255,255,.72),transparent 60%),
+    radial-gradient(460px 320px at 96% 108%,rgba(176,122,69,.34),transparent 65%),
+    linear-gradient(155deg,rgba(255,255,255,.55),rgba(255,250,240,.3) 52%,rgba(232,211,178,.48));
+  border:1px solid rgba(255,255,255,.75);border-radius:36px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(138,90,43,.16),0 30px 70px rgba(93,58,30,.20);
+  backdrop-filter:blur(14px) saturate(165%) brightness(1.05);
+  -webkit-backdrop-filter:blur(14px) saturate(165%) brightness(1.05)}
+.service.featured{padding:27px 24px}
+.contact{padding:44px 30px 38px}
+.marquee{
+  background:linear-gradient(90deg,rgba(255,255,255,.42),rgba(255,250,240,.24),rgba(255,255,255,.42));
+  border-block:1px solid rgba(255,255,255,.65);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85);
+  backdrop-filter:blur(10px) saturate(160%);
+  -webkit-backdrop-filter:blur(10px) saturate(160%)}
+.skill .ic,.steps li::before{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -8px 16px rgba(58,36,21,.28),0 14px 28px rgba(93,58,30,.24)}
+.phone,.browser{
+  background:linear-gradient(165deg,rgba(255,255,255,.88),rgba(255,250,240,.72));
+  border-color:rgba(255,255,255,.8);
+  box-shadow:inset 0 1px 0 #fff,0 24px 50px rgba(93,58,30,.22)}
+/* blur rests while scrolling — glass look stays, scroll stays smooth */
+body.is-scrolling .proj-visual,body.is-scrolling .badge,body.is-scrolling .chip,
+body.is-scrolling .proj-tag,body.is-scrolling .mini-chips span,
+body.is-scrolling .btn-ghost,body.is-scrolling .btn-outline,
+body.is-scrolling .service.featured,body.is-scrolling .contact,body.is-scrolling .marquee{
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+@media(max-width:700px){
+  .proj-visual,.service.featured,.contact{
+    backdrop-filter:blur(8px) saturate(155%);-webkit-backdrop-filter:blur(8px) saturate(155%)}
+  .badge,.chip,.btn-ghost{
+    backdrop-filter:blur(8px) saturate(160%);-webkit-backdrop-filter:blur(8px) saturate(160%)}
+  .marquee{backdrop-filter:blur(7px) saturate(150%);-webkit-backdrop-filter:blur(7px) saturate(150%)}
+  .contact{padding:34px 18px 28px}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .proj-visual,.service.featured,.contact{background:rgba(255,250,240,.88)}
+  .badge,.chip,.btn-ghost,.marquee{background:rgba(255,255,255,.92)}
+}
+@media (prefers-reduced-transparency:reduce){
+  .proj-visual,.badge,.chip,.proj-tag,.mini-chips span,.btn-ghost,.btn-outline,
+  .service.featured,.contact,.marquee{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .proj-visual,.service.featured,.contact{background:rgba(255,250,240,.94)}
+  .badge,.chip,.btn-ghost{background:rgba(255,255,255,.95)}
+}
 </style>
 </head>
 <body>
