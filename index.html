@@ -4,10 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="description" content="Samvel — CSE student in Chennai building premium websites and web apps for small shops, creators and students. Live app, first client website and tournament site inside.">
+<meta name="description" content="Samvel Portfolio — CSE student in Chennai building premium websites and web apps for small shops, creators and students. Live app, first client website and tournament site inside.">
 <meta name="theme-color" content="#f3e7d3">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23f3e7d3'/%3E%3Cpath d='M50 50 L18 28 Q10 50 18 72 Z M50 50 L82 28 Q90 50 82 72 Z' fill='%238a5a2b'/%3E%3Ccircle cx='50' cy='50' r='9' fill='%233a2415'/%3E%3C/svg%3E">
-<title>Samvel — Portfolio · Premium Websites & Web Apps</title>
+<title>Samvel Portfolio</title>
+<meta name="application-name" content="Samvel Portfolio">
+<meta name="apple-mobile-web-app-title" content="Samvel Portfolio">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Samvel Portfolio">
+<meta property="og:title" content="Samvel Portfolio">
+<meta property="og:description" content="Samvel Portfolio — CSE student in Chennai building premium websites and web apps for small shops, creators and students.">
+<meta property="og:url" content="https://samvel-portfolio-beige.vercel.app">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Samvel Portfolio">
+<meta name="twitter:description" content="Samvel Portfolio — CSE student in Chennai building premium websites and web apps for small shops, creators and students.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,600&display=swap" rel="stylesheet">
@@ -46,11 +56,12 @@ body.is-scrolling .marquee-track,body.is-scrolling .spin-slow,body.is-scrolling 
 #intro.gone{display:none}
 .intro-in{padding:20px}
 .intro-ribbon{width:92px;margin:0 auto 6px;animation:tieIn .7s cubic-bezier(.22,1.4,.36,1) both}
-.intro-name{font-family:"Fraunces",serif;font-size:clamp(2.6rem,11vw,4.6rem);letter-spacing:.14em;margin:0;line-height:1}
+.intro-name{font-family:"Fraunces",serif;font-size:clamp(1.65rem,7.2vw,4rem);letter-spacing:.08em;margin:0;line-height:1.1;text-align:center;white-space:nowrap}
 .intro-name span{display:inline-block;opacity:0;transform:translateY(34px) rotate(4deg);animation:assemble .6s cubic-bezier(.22,1.3,.36,1) forwards}
 .intro-name span:nth-child(1){animation-delay:.12s}.intro-name span:nth-child(2){animation-delay:.2s}
 .intro-name span:nth-child(3){animation-delay:.28s}.intro-name span:nth-child(4){animation-delay:.36s}
 .intro-name span:nth-child(5){animation-delay:.44s}.intro-name span:nth-child(6){animation-delay:.52s}
+.intro-name span:nth-child(7){animation-delay:.6s}.intro-name span:nth-child(8){animation-delay:.68s}.intro-name span:nth-child(9){animation-delay:.76s}.intro-name span:nth-child(10){animation-delay:.84s}.intro-name span:nth-child(11){animation-delay:.92s}.intro-name span:nth-child(12){animation-delay:1s}.intro-name span:nth-child(13){animation-delay:1.08s}.intro-name span:nth-child(14){animation-delay:1.16s}.intro-name span:nth-child(15){animation-delay:1.24s}
 .intro-line{height:3px;width:min(320px,70vw);margin:18px auto 12px;border-radius:99px;background:var(--thread);transform:scaleX(0);animation:draw .7s ease .55s forwards}
 .intro-sub{color:var(--muted);font-weight:600;margin:0;opacity:0;animation:fadeUp .5s ease .8s forwards}
 .intro-sub b{color:var(--ink)}
@@ -63,14 +74,14 @@ body.is-scrolling .marquee-track,body.is-scrolling .spin-slow,body.is-scrolling 
 nav{position:sticky;top:0;z-index:50;background:rgba(247,239,224,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 body.is-scrolling nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(247,239,224,.95)}
 .nav-in{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
-.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:"Fraunces",serif;font-size:1.35rem}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:"Fraunces",serif;font-size:1.35rem;white-space:nowrap}
 .logo svg{width:34px;flex:none}
 .logo em{font-style:italic;background:var(--thread);-webkit-background-clip:text;background-clip:text;color:transparent}
 .nav-links{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .nav-links a{text-decoration:none;font-weight:700;font-size:.92rem;padding:10px 13px;border-radius:999px;min-height:40px;display:inline-flex;align-items:center;color:var(--muted);transition:color .2s,background .2s}
 .nav-links a:hover{color:var(--ink);background:var(--card2)}
 .nav-cta{background:linear-gradient(92deg,var(--ribbon),#6f4525);color:#fff!important;box-shadow:0 8px 24px rgba(138,90,43,.4)}
-@media(max-width:560px){.nav-links a:not(.nav-cta){display:none}}
+@media(max-width:560px){.nav-links a:not(.nav-cta){display:none}.logo{font-size:1.02rem;gap:7px}.logo svg{width:27px}}
 /* hero */
 .hero{position:relative;padding:76px 0 56px;overflow:hidden}
 .moon{position:absolute;top:34px;right:6%;width:118px;height:118px;border-radius:50%;pointer-events:none;
@@ -826,7 +837,7 @@ body.is-scrolling .badge,body.is-scrolling .chip,body.is-scrolling .marquee{
       <path d="M52 48 L40 78 L54 70 L62 78 L60 48 Z" fill="#c99a5b"/>
       <circle cx="60" cy="40" r="11" fill="#3a2415"/>
     </svg>
-    <p class="intro-name" aria-label="Samvel"><span>S</span><span>A</span><span>M</span><span>V</span><span>E</span><span>L</span></p>
+    <p class="intro-name" aria-label="Samvel Portfolio"><span>S</span><span>A</span><span>M</span><span>V</span><span>E</span><span>L</span><span>&nbsp;</span><span>P</span><span>O</span><span>R</span><span>T</span><span>F</span><span>O</span><span>L</span><span>I</span><span>O</span></p>
     <div class="intro-line" aria-hidden="true"></div>
     <p class="intro-sub">Welcome to my sky — <b>premium websites, tied with care</b> 🎀</p>
   </div>
@@ -838,7 +849,7 @@ body.is-scrolling .badge,body.is-scrolling .chip,body.is-scrolling .marquee{
   <div class="wrap nav-in">
     <a class="logo" href="#top">
       <svg viewBox="0 0 120 80" aria-hidden="true"><path d="M60 40 L16 14 Q4 40 16 66 Z" fill="#8a5a2b"/><path d="M60 40 L104 14 Q116 40 104 66 Z" fill="#6f4525"/><circle cx="60" cy="40" r="11" fill="#3a2415"/></svg>
-      samvel <em>cielo</em>
+      Samvel <em>Portfolio</em>
     </a>
     <div class="nav-links">
       <a href="#work">Work</a><a href="#skills">Skills</a><a href="#services">Services</a><a href="#about">About</a>
@@ -849,11 +860,11 @@ body.is-scrolling .badge,body.is-scrolling .chip,body.is-scrolling .marquee{
 
 <header class="hero" id="top">
   <div class="moon" aria-hidden="true"></div>
-  <div class="ghost" aria-hidden="true">cielo</div>
+  <div class="ghost" aria-hidden="true">portfolio</div>
   <div class="wrap">
     <span class="badge reveal in"><span class="dot" aria-hidden="true"></span> Open for freelance projects</span>
-    <h1 class="reveal in d1">I tie ideas into <em>live websites.</em></h1>
-    <p class="lede reveal in d2">Hi, I’m <strong>Samvel</strong> — a CSE student in Chennai and full-stack learner. I build fast, beautiful websites and web apps for <strong>small shops, creators and students</strong> who want to look professional online without the agency price tag.</p>
+    <h1 class="reveal in d1">Samvel <em>Portfolio</em></h1>
+    <p class="lede reveal in d2">I tie ideas into <strong>live websites.</strong> Hi, I’m <strong>Samvel</strong> — a CSE student in Chennai and full-stack learner. I build fast, beautiful websites and web apps for <strong>small shops, creators and students</strong> who want to look professional online without the agency price tag.</p>
     <div class="btns reveal in d3">
       <a class="btn btn-primary" href="#work">See my work ↓</a>
       <a class="btn btn-ghost" href="https://www.instagram.com/_____cielo._" target="_blank" rel="noopener noreferrer">DM me on Instagram</a>
